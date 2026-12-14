@@ -219,7 +219,30 @@ The Angular screen can demonstrate the 11 scenarios in the browser. Start the AP
 
 ## Screenshots
 
-<!-- Add the screenshots for the 11 test cases here. -->
+<img width="1600" height="812" alt="image" src="https://github.com/user-attachments/assets/7d99ff36-7a49-47aa-9489-866178f3d367" />
+
+<img width="1600" height="805" alt="image" src="https://github.com/user-attachments/assets/b231f297-10b3-4699-9c65-f135125e967d" />
+
+<img width="1600" height="812" alt="image" src="https://github.com/user-attachments/assets/cf376769-165a-4a9a-b360-af034587e574" />
+
+<img width="1600" height="813" alt="image" src="https://github.com/user-attachments/assets/3005c61e-5081-4797-b6da-6bdb2f9ed9d3" />
+
+<img width="1600" height="814" alt="image" src="https://github.com/user-attachments/assets/2ab8e360-ab55-4407-a1dc-36d1da17e683" />
+
+<img width="1600" height="811" alt="image" src="https://github.com/user-attachments/assets/450a68cb-d3d9-4dd8-ae6d-02fc16927411" />
+
+<img width="1600" height="807" alt="image" src="https://github.com/user-attachments/assets/60c05ffb-235a-45f0-8e8a-3cd1ae5548fa" />
+
+<img width="1600" height="803" alt="image" src="https://github.com/user-attachments/assets/df71d842-6a73-4303-bc0c-e1e833b32b47" />
+
+<img width="1600" height="814" alt="image" src="https://github.com/user-attachments/assets/5380a8af-0766-4bde-901a-8a83a20a0c12" />
+
+<img width="1600" height="817" alt="image" src="https://github.com/user-attachments/assets/c391fb38-9813-4f64-82a8-b23ad6d39abf" />
+
+<img width="1600" height="807" alt="image" src="https://github.com/user-attachments/assets/73d43fc5-8e06-4126-8a3c-156b0f55370f" />
+
+<img width="1600" height="813" alt="image" src="https://github.com/user-attachments/assets/ebafdb9b-4d6f-4c40-8b7f-3d24b77d1244" />
+
 
 ## Notes on security
 
