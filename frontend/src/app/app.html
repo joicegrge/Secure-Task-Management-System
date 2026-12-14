@@ -1,0 +1,131 @@
+<main class="container">
+  <h1>Secure Task Manager</h1>
+
+  @if (message()) {
+    <p class="message">{{ message() }}</p>
+  }
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (!user()) {
+    <!-- Login and register screen (test cases 1 to 4) -->
+    <section class="card">
+      <h2>{{ mode() === 'login' ? 'Log in' : 'Register' }}</h2>
+
+      @if (mode() === 'register') {
+        <label>Name
+          <input type="text" [value]="name()" (input)="name.set(value($event))" />
+        </label>
+      }
+      <label>Email
+        <input type="email" [value]="email()" (input)="email.set(value($event))" />
+      </label>
+      <label>Password
+        <input type="password" [value]="password()" (input)="password.set(value($event))" />
+      </label>
+
+      <div class="row">
+        <button (click)="submitAuth()">{{ mode() === 'login' ? 'Log in' : 'Register' }}</button>
+        <button class="secondary" (click)="switchMode()">
+          {{ mode() === 'login' ? 'Need an account? Register' : 'Have an account? Log in' }}
+        </button>
+      </div>
+    </section>
+  } @else {
+    <!-- Logged-in screen -->
+    <section class="card">
+      <div class="row space">
+        <p>Logged in as <strong>{{ user()!.name }}</strong> ({{ user()!.email }}), role: <strong>{{ user()!.role }}</strong></p>
+        <button class="secondary" (click)="logout()">Log out</button>
+      </div>
+    </section>
+
+    <!-- Create or edit a task (test cases 7 and 11) -->
+    <section class="card">
+      <h2>{{ editingId() === null ? 'Create task' : 'Edit task #' + editingId() }}</h2>
+      <label>Title
+        <input type="text" [value]="taskTitle()" (input)="taskTitle.set(value($event))" />
+      </label>
+      <label>Description
+        <input type="text" [value]="taskDescription()" (input)="taskDescription.set(value($event))" />
+      </label>
+      <label>Status
+        <select [value]="taskStatus()" (change)="taskStatus.set(value($event))">
+          @for (s of statuses; track s) {
+            <option [value]="s">{{ s }}</option>
+          }
+        </select>
+      </label>
+      <div class="row">
+        <button (click)="saveTask()">{{ editingId() === null ? 'Create' : 'Save changes' }}</button>
+        @if (editingId() !== null) {
+          <button class="secondary" (click)="cancelEdit()">Cancel</button>
+        }
+      </div>
+    </section>
+
+    <!-- Task list (test case 8) -->
+    <section class="card">
+      <h2>Tasks</h2>
+      @if (tasks().length === 0) {
+        <p>No tasks yet.</p>
+      } @else {
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Title</th><th>Description</th><th>Status</th><th>Created by</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            @for (t of tasks(); track t.id) {
+              <tr>
+                <td>{{ t.id }}</td>
+                <td>{{ t.title }}</td>
+                <td>{{ t.description }}</td>
+                <td>{{ t.status }}</td>
+                <td>{{ t.createdBy }}</td>
+                <td>
+                  <button class="small" (click)="editTask(t)">Edit</button>
+                  <button class="small danger" (click)="deleteTask(t)">Delete</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+      <div class="row">
+        <button class="secondary" (click)="loadTasks()">Refresh</button>
+      </div>
+    </section>
+
+    <!-- Look up any task by ID (test case 9: another user's task gives 403) -->
+    <section class="card">
+      <h2>Look up task by ID</h2>
+      <div class="row">
+        <input type="number" placeholder="Task ID" [value]="lookupId()" (input)="lookupId.set(value($event))" />
+        <button (click)="lookupTask()">Look up</button>
+      </div>
+      @if (lookedUp(); as t) {
+        <p>Task #{{ t.id }}: {{ t.title }} ({{ t.status }}), created by user {{ t.createdBy }}</p>
+      }
+    </section>
+
+    <!-- Admin-only action (test cases 10 and 11) -->
+    <section class="card">
+      <h2>Admin: all users</h2>
+      <p>Normal users get 403 here. Admins see the list.</p>
+      <button class="secondary" (click)="loadUsers()">Load all users</button>
+      @if (users().length > 0) {
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th></tr>
+          </thead>
+          <tbody>
+            @for (u of users(); track u.id) {
+              <tr><td>{{ u.id }}</td><td>{{ u.name }}</td><td>{{ u.email }}</td><td>{{ u.role }}</td></tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+  }
+</main>

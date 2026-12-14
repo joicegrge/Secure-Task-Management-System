@@ -1,0 +1,293 @@
+{
+  "info": {
+    "name": "Secure Task Management API",
+    "description": "Runs the 11 assessment test cases in order. Start the Go server first (go run ./cmd/server). Run the requests from top to bottom. Login requests save tokens into collection variables automatically. Test 11 needs an admin account; see README.md for how to make one.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "password", "value": "secret123" },
+    { "key": "userEmail", "value": "asha.postman@test.com" },
+    { "key": "otherEmail", "value": "ben.postman@test.com" },
+    { "key": "adminEmail", "value": "admin@test.com" },
+    { "key": "token", "value": "" },
+    { "key": "otherToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "taskId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "0. Health check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/health"
+      },
+      "event": [
+        { "listen": "test", "script": { "type": "text/javascript", "exec": [
+          "pm.test('Server is running (200)', () => pm.response.to.have.status(200));"
+        ] } }
+      ]
+    },
+    {
+      "name": "1. Register a new user (expect 201)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Asha\",\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{password}}\"\n}" },
+        "url": "{{baseUrl}}/api/auth/register"
+      },
+      "event": [
+        { "listen": "test", "script": { "type": "text/javascript", "exec": [
+          "pm.test('Registered (201)', () => pm.response.to.have.status(201));",
+          "pm.test('Password hash is not returned', () => pm.expect(pm.response.text()).to.not.include('password'));",
+          "// If you run the collection again, this returns 400 instead. Use test 2 to confirm duplicates."
+        ] } }
+      ]
+    },
+    {
+      "name": "2. Register with an already registered email (expect 400)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Asha again\",\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{password}}\"\n}" },
+        "url": "{{baseUrl}}/api/auth/register"
+      },
+      "event": [
+        { "listen": "test", "script": { "type": "text/javascript", "exec": [
+          "pm.test('Duplicate email rejected (400)', () => pm.response.to.have.status(400));"
+        ] } }
+      ]
+    },
+    {
+      "name": "3. Log in with valid credentials (expect 200 and a token)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{password}}\"\n}" },
+        "url": "{{baseUrl}}/api/auth/login"
+      },
+      "event": [
+        { "listen": "test", "script": { "type": "text/javascript", "exec": [
+          "pm.test('Login succeeds (200)', () => pm.response.to.have.status(200));",
+          "pm.collectionVariables.set('token', pm.response.json().token);"
+        ] } }
+      ]
+    },
+    {
+      "name": "4. Log in with incorrect password (expect 401)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"wrong-password\"\n}" },
+        "url": "{{baseUrl}}/api/auth/login"
+      },
+      "event": [
+        { "listen": "test", "script": { "type": "text/javascript", "exec": [
+          "pm.test('Wrong password rejected (401)', () => pm.response.to.have.status(401));"
+        ] } }
+      ]
+    },
+    {
+      "name": "5. Protected endpoint without a token (expect 401)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/tasks"
+      },
+      "event": [
+        { "listen": "test", "script": { "type": "text/javascript", "exec": [
+          "pm.test('No token rejected (401)', () => pm.response.to.have.status(401));"
+        ] } }
+      ]
+    },
+    {
+      "name": "6. Protected endpoint with an invalid token (expect 401)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer abc.def.ghi" }],
+        "url": "{{baseUrl}}/api/tasks"
+      },
+      "event": [
+        { "listen": "test", "script": { "type": "text/javascript", "exec": [
+          "pm.test('Invalid token rejected (401)', () => pm.response.to.have.status(401));",
+          "// Expired tokens are also rejected with 401. The server checks expiry on every request."
+        ] } }
+      ]
+    },
+    {
+      "name": "7. Create a task as a normal user (expect 201)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"title\": \"Postman task\",\n  \"description\": \"Created by test 7\",\n  \"status\": \"Pending\"\n}" },
+        "url": "{{baseUrl}}/api/tasks"
+      },
+      "event": [
+        { "listen": "test", "script": { "type": "text/javascript", "exec": [
+          "pm.test('Task created (201)', () => pm.response.to.have.status(201));",
+          "pm.collectionVariables.set('taskId', pm.response.json().id);"
+        ] } }
+      ]
+    },
+    {
+      "name": "8. Retrieve tasks of the logged-in user (expect 200)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/tasks"
+      },
+      "event": [
+        { "listen": "test", "script": { "type": "text/javascript", "exec": [
+          "pm.test('Task list returned (200)', () => pm.response.to.have.status(200));",
+          "pm.test('Response is a list', () => pm.expect(pm.response.json()).to.be.an('array'));"
+        ] } }
+      ]
+    },
+    {
+      "name": "8b. Request a task that does not exist (expect 404)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/tasks/99999"
+      },
+      "event": [
+        { "listen": "test", "script": { "type": "text/javascript", "exec": [
+          "pm.test('Missing task returns 404', () => pm.response.to.have.status(404));"
+        ] } }
+      ]
+    },
+    {
+      "name": "Setup: log in as the second user (Ben)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Ben\",\n  \"email\": \"{{otherEmail}}\",\n  \"password\": \"{{password}}\"\n}" },
+        "url": "{{baseUrl}}/api/auth/register"
+      },
+      "event": [
+        { "listen": "test", "script": { "type": "text/javascript", "exec": [
+          "// Registers Ben; 201 the first time, 400 if he already exists. Both are fine here."
+        ] } }
+      ]
+    },
+    {
+      "name": "Setup: log in as Ben and save his token",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{otherEmail}}\",\n  \"password\": \"{{password}}\"\n}" },
+        "url": "{{baseUrl}}/api/auth/login"
+      },
+      "event": [
+        { "listen": "test", "script": { "type": "text/javascript", "exec": [
+          "pm.collectionVariables.set('otherToken', pm.response.json().token);"
+        ] } }
+      ]
+    },
+    {
+      "name": "9a. Another user reads a task they do not own (expect 403)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{otherToken}}" }],
+        "url": "{{baseUrl}}/api/tasks/{{taskId}}"
+      },
+      "event": [
+        { "listen": "test", "script": { "type": "text/javascript", "exec": [
+          "pm.test('Other user blocked from reading (403)', () => pm.response.to.have.status(403));"
+        ] } }
+      ]
+    },
+    {
+      "name": "9b. Another user updates a task they do not own (expect 403)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{otherToken}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"title\": \"Hacked\",\n  \"status\": \"Completed\"\n}" },
+        "url": "{{baseUrl}}/api/tasks/{{taskId}}"
+      },
+      "event": [
+        { "listen": "test", "script": { "type": "text/javascript", "exec": [
+          "pm.test('Other user blocked from updating (403)', () => pm.response.to.have.status(403));"
+        ] } }
+      ]
+    },
+    {
+      "name": "9c. Another user deletes a task they do not own (expect 403)",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{otherToken}}" }],
+        "url": "{{baseUrl}}/api/tasks/{{taskId}}"
+      },
+      "event": [
+        { "listen": "test", "script": { "type": "text/javascript", "exec": [
+          "pm.test('Other user blocked from deleting (403)', () => pm.response.to.have.status(403));"
+        ] } }
+      ]
+    },
+    {
+      "name": "10. Normal user calls an admin-only endpoint (expect 403)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/admin/users"
+      },
+      "event": [
+        { "listen": "test", "script": { "type": "text/javascript", "exec": [
+          "pm.test('Admin route blocked for normal user (403)', () => pm.response.to.have.status(403));"
+        ] } }
+      ]
+    },
+    {
+      "name": "Setup: log in as the admin and save the admin token",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{password}}\"\n}" },
+        "url": "{{baseUrl}}/api/auth/login"
+      },
+      "event": [
+        { "listen": "test", "script": { "type": "text/javascript", "exec": [
+          "pm.test('Admin login succeeds (200). If this fails, make the admin account first; see README.md', () => pm.response.to.have.status(200));",
+          "pm.collectionVariables.set('adminToken', pm.response.json().token);"
+        ] } }
+      ]
+    },
+    {
+      "name": "11a. Admin updates another user's task (expect 200)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"title\": \"Postman task (edited by admin)\",\n  \"description\": \"Updated by admin in test 11\",\n  \"status\": \"In Progress\"\n}" },
+        "url": "{{baseUrl}}/api/tasks/{{taskId}}"
+      },
+      "event": [
+        { "listen": "test", "script": { "type": "text/javascript", "exec": [
+          "pm.test('Admin can update any task (200)', () => pm.response.to.have.status(200));"
+        ] } }
+      ]
+    },
+    {
+      "name": "11b. Admin deletes another user's task (expect 200)",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/api/tasks/{{taskId}}"
+      },
+      "event": [
+        { "listen": "test", "script": { "type": "text/javascript", "exec": [
+          "pm.test('Admin can delete any task (200)', () => pm.response.to.have.status(200));"
+        ] } }
+      ]
+    }
+  ]
+}
